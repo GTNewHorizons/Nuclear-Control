@@ -102,6 +102,31 @@ public class TileEntityAdvancedInfoPanel extends TileEntityInfoPanel {
     }
 
     @Override
+    protected void setCard(int slot, ItemStack value) {
+        switch (slot) {
+            case SLOT_CARD1:
+                super.setCard(slot, value);
+                break;
+            case SLOT_CARD2: {
+                boolean changed = card2 != value;
+                card2 = value;
+                if (changed && worldObj != null && !worldObj.isRemote) {
+                    IC2.network.get().updateTileEntityField(this, "card2");
+                }
+                break;
+            }
+            case SLOT_CARD3: {
+                boolean changed = card3 != value;
+                card3 = value;
+                if (changed && worldObj != null && !worldObj.isRemote) {
+                    IC2.network.get().updateTileEntityField(this, "card3");
+                }
+                break;
+            }
+        }
+    }
+
+    @Override
     protected boolean isCardSlot(int slot) {
         return slot == SLOT_CARD1 || slot == SLOT_CARD2 || slot == SLOT_CARD3;
     }
@@ -376,9 +401,9 @@ public class TileEntityAdvancedInfoPanel extends TileEntityInfoPanel {
 
     @Override
     protected void postReadFromNBT() {
-        if (inventory[SLOT_CARD1] != null) card = inventory[SLOT_CARD1];
-        if (inventory[SLOT_CARD2] != null) card2 = inventory[SLOT_CARD2];
-        if (inventory[SLOT_CARD3] != null) card3 = inventory[SLOT_CARD3];
+        card = inventory[SLOT_CARD1];
+        card2 = inventory[SLOT_CARD2];
+        card3 = inventory[SLOT_CARD3];
     }
 
     @Override
