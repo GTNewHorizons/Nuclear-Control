@@ -140,10 +140,14 @@ public class TileEntityInfoPanel extends TileEntity
         setSide((short) Facing.oppositeSide[f]);
     }
 
-    private void setCard(ItemStack value) {
-        card = value;
-        // IC2.network.get().updateTileEntityField(this, "card");
-        // ((NetworkManager)IC2.network.get()).updateTileEntityField(this, "card");
+    protected void setCard(int slot, ItemStack value) {
+        if (slot == SLOT_CARD) {
+            boolean changed = card != value;
+            card = value;
+            if (changed && worldObj != null && !worldObj.isRemote) {
+                IC2.network.get().updateTileEntityField(this, "card");
+            }
+        }
     }
 
     private void setSide(short f) {
@@ -553,9 +557,7 @@ public class TileEntityInfoPanel extends TileEntity
     }
 
     protected void postReadFromNBT() {
-        if (inventory[SLOT_CARD] != null) {
-            card = inventory[SLOT_CARD];
-        }
+        card = inventory[SLOT_CARD];
     }
 
     protected void deserializeDisplaySettings(NBTTagCompound nbttagcompound, String tagName, byte slot) {
@@ -722,8 +724,9 @@ public class TileEntityInfoPanel extends TileEntity
             if (inventory[slotNum].stackSize <= amount) {
                 ItemStack itemStack = inventory[slotNum];
                 inventory[slotNum] = null;
-                if (slotNum == SLOT_CARD) {
-                    setCard(null);
+                if (isCardSlot(slotNum)) {
+                    resetCardData(slotNum);
+                    setCard(slotNum, null);
                 }
                 return itemStack;
             }
@@ -731,7 +734,10 @@ public class TileEntityInfoPanel extends TileEntity
             ItemStack taken = inventory[slotNum].splitStack(amount);
             if (inventory[slotNum].stackSize == 0) {
                 inventory[slotNum] = null;
-                if (slotNum == SLOT_CARD) setCard(null);
+                if (isCardSlot(slotNum)) {
+                    resetCardData(slotNum);
+                    setCard(slotNum, null);
+                }
             }
             return taken;
         }
@@ -749,12 +755,13 @@ public class TileEntityInfoPanel extends TileEntity
             resetCardData(slotNum);
         }
         inventory[slotNum] = itemStack;
-        if (slotNum == SLOT_CARD) {
-            setCard(itemStack);
-        }
 
         if (itemStack != null && itemStack.stackSize > getInventoryStackLimit()) {
             itemStack.stackSize = getInventoryStackLimit();
+        }
+
+        if (isCardSlot(slotNum)) {
+            setCard(slotNum, itemStack);
         }
     }
 
